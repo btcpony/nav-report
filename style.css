@@ -67,3 +67,30 @@ p,footer,aside{font-size:12px}
 footer{justify-content:space-between;gap:8px}
 footer strong{display:block;margin:5px 0 0}
 }
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline}
+.links{display:flex;align-items:center;gap:24px;margin-left:auto}
+.links a,.signup header a{font-size:14px;font-weight:550}
+.signup{width:min(700px,92vw);margin:clamp(24px,10vh,110px) auto}
+.signup section{padding:clamp(18px,5vw,36px)}
+.signup small{color:var(--dim);font-size:14px}
+.signup .bar{margin-bottom:8px}
+.exchange{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:28px 0}
+.exchange+.exchange{border-top:1px solid var(--line);padding-bottom:0}
+.exchange h2{font-size:20px;margin-bottom:3px}
+.badge{display:grid;place-items:center;width:54px;height:54px;color:#ffd070;background:#302a20;border:1px solid #765b29;border-radius:14px;font:bold 20px monospace}
+.invite{display:flex;align-items:center;gap:10px;margin-top:12px}
+.invite code{font:bold 17px monospace;letter-spacing:1px;padding:6px 10px;border-radius:6px;color:var(--mint);background:#153935;user-select:all}
+.invite button{padding:6px 12px;border:1px solid #39495c;border-radius:18px;font-size:13px}
+.exchange a{background:#ffc25a;color:#2b1e09;border-radius:9px;text-align:center;padding:14px 18px;font-weight:700;min-width:150px}
+.exchange a:hover{background:#ffd587;text-decoration:none}
+@media(max-width:740px){
+.links{order:3;width:100%;justify-content:space-between;gap:6px}
+}
+@media(max-width:540px){
+.exchange{grid-template-columns:auto 1fr;gap:14px;padding:22px 0}
+.exchange a{grid-column:1/-1}
+.signup header a,.links a,.signup small{font-size:13px}
+.badge{width:42px;height:42px;font-size:16px}
+.invite{flex-wrap:wrap}
+}

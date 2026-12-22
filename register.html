@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交易所注册 · 趋势表现</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="signup">
+<header><a href="./index.html">← 趋势表现</a><a href="https://btcpony.github.io/trade/" target="_blank" rel="noopener noreferrer">Price Action 辅助交易 ↗</a></header>
+<section>
+<div class="bar"><h1>交易所注册</h1><small>链接已包含邀请码</small></div>
+<div class="exchange">
+<div class="badge" aria-hidden="true">BN</div>
+<div><h2>币安 Binance</h2><small>account.binance.com</small>
+<div class="invite"><code>37771812</code><button type="button" aria-label="复制邀请码 37771812">复制</button></div></div>
+<a href="https://account.binance.com/register?registerChannel=user_center&amp;ref=37771812" target="_blank" rel="sponsored noopener noreferrer">去币安注册 ↗</a>
+</div>
+<div class="exchange">
+<div class="badge" aria-hidden="true">02</div>
+<div><h2>邀请注册</h2><small>www.mitxcqvwnhj.com</small>
+<div class="invite"><code>2210495</code><button type="button" aria-label="复制邀请码 2210495">复制</button></div></div>
+<a href="https://www.mitxcqvwnhj.com/join/2210495" target="_blank" rel="sponsored noopener noreferrer">前往注册 ↗</a>
+</div>
+</section>
+<aside>以上为邀请链接，邀请人可能获得返佣。请在注册前核对目标网站域名。</aside>
+</main>
+<script>
+for(const button of document.querySelectorAll('.invite button')){
+  const code=button.previousElementSibling;
+  let timer;
+  button.onclick=async()=>{
+    clearTimeout(timer);
+    try{
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent='已复制';
+    }catch{
+      window.getSelection().selectAllChildren(code);
+      button.textContent='请手动复制';
+    }
+    timer=setTimeout(()=>button.textContent='复制',2200);
+  };
+}
+</script>
+</body></html>
