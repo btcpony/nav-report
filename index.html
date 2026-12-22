@@ -2,43 +2,45 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>组合表现 · 实盘净值</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>趋势表现</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="history.js"></script>
 <script defer src="nav.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <main data-view="unit-nav">
 <header>
-<div><h1>组合表现</h1><span>实盘</span>
-<p>截至 <time></time>（北京时间）</p></div>
-<div id="ranges" role="group" aria-label="时间范围"></div>
+<h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#44e3be"/><path d="M7 23l7-9 5 5 8-10m-7 0h7v7" fill="none" stroke="#081c1a" stroke-width="2.6" stroke-linejoin="round"/></svg>趋势表现</h1>
+<nav aria-label="数据来源"><button id="back" aria-pressed="true">回测</button><button id="live" aria-pressed="false">实盘</button></nav>
 </header>
+<div class="layout">
+<form id="filters">
+<h2>策略版本</h2>
+<div id="strategies" role="group" aria-label="策略版本">
+<button type="button" value="a">双币激进版</button><button type="button" value="b">双币稳健版</button>
+<button type="button" value="eth">单币 ETH</button><button type="button" value="btc">单币 BTC</button>
+</div>
+<label>起始年份<select id="year"></select></label>
+<label>初始本金<span><input id="amount" type="number" min="0.01" max="1000000000000" step="any" required value="10000" inputmode="decimal"><b id="currency">USDT</b></span></label>
+<button id="run">生成资金曲线</button>
+</form>
+<article>
 <section class="summary" aria-label="区间表现" aria-live="polite">
-<div>最新单位净值<strong id="latest"></strong></div>
-<div>区间收益率<strong id="return"></strong></div>
-<div>当前回撤<strong id="current"></strong></div>
+<div><span id="unit"></span><strong id="latest"></strong></div>
+<div>累计收益<strong id="return"></strong></div>
 <div>最大回撤<strong id="worst"></strong></div>
+<div>夏普比率<strong id="sharpe"></strong></div>
 </section>
 <section class="card">
-<div class="bar">
-<div id="mode" role="group" aria-label="图表类型"><button id="nav" aria-pressed="true">净值走势</button><button id="dd" aria-pressed="false">回撤走势</button></div>
-<small id="period"></small>
+<div class="bar"><h2 id="title"></h2><div id="ranges" role="group" aria-label="时间范围"></div></div>
+<p id="period"></p>
+<div id="plot" tabindex="0" role="img" aria-label="走势图，左右方向键查看数据"><canvas id="chart"></canvas><div hidden id="tip"></div></div>
+<footer><div>区间起点<strong id="start"></strong></div><div>区间最高<strong id="peak"></strong></div><div>区间终点<strong id="end"></strong></div></footer>
+</section>
+</article>
 </div>
-<div id="plot" tabindex="0" role="img" aria-label="区间走势图，左右方向键查看采样数据"><canvas id="chart"></canvas><div hidden id="tip"></div></div>
-<footer aria-live="polite">
-<div><i class="start"></i>区间起点<strong id="start"></strong></div>
-<div><i class="peak"></i><label id="extreme"></label><strong id="peak"></strong></div>
-<div><i class="latest"></i>最新值<strong id="end"></strong></div>
-</footer>
-</section>
-<section class="card calc">
-<div><h2>投入金额试算</h2><p>假设在区间起点一次性投入</p></div>
-<label>投入金额<input type="number" min="0" step="any" inputmode="decimal" id="amount" value="10000"></label>
-<div>期末估值<strong id="balance"></strong></div>
-<div>区间盈亏<strong id="profit"></strong></div>
-</section>
-<aside>回撤按所选区间内各时点相对此前最高净值的跌幅计算。按小时采样，可能遗漏小时内的波动。<br>试算按净值变化等比例折算，金额单位与输入一致，未另计个人费用。历史表现不代表未来收益。</aside>
+<aside><span id="note"></span> 历史表现不代表未来收益。</aside>
 </main>
 </body></html>

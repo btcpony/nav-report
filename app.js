@@ -1,10 +1,5 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
-const time = stamp => Date.parse(stamp.replace(' ','T')+'+08:00');
-const [last, price] = series.at(-1);
-$('time').textContent=last;
-$('#latest').textContent=price.toFixed(4);
-
 function surface(id){
   const canvas=$(id), w=canvas.clientWidth,h=canvas.clientHeight;
   const ratio=window.devicePixelRatio||1;
@@ -15,79 +10,134 @@ function surface(id){
   return {ctx,w,h};
 }
 const plot=$('#plot'), tip=$('#tip');
-let points, positions, peakIndex, selected=-1, drawdown=false, daysShown=Infinity;
-let rate;
-const pct = n => (n>0?'+':'')+(100*n).toFixed(2)+'%';
-const format = n => drawdown ? pct(n) : n.toFixed(4);
-const money = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function estimate(){
-  const amount=$('#amount').valueAsNumber;
-  const valid=amount>=0 && Number.isFinite(amount*(1+rate));
-  $('#balance').textContent=valid?money.format(amount*(1+rate)):'—';
-  $('#profit').textContent=valid?money.format(amount*rate):'—';
-  $('#profit').dataset.direction=$('#return').dataset.direction;
+const day=86400000;
+const time=stamp=>Date.parse(stamp.replace(' ','T')+(live?'+08:00':'Z'));
+const money=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const coin=new Intl.NumberFormat('en-US',{minimumFractionDigits:4,maximumFractionDigits:8});
+const amounts={USDT:10000,ETH:1,BTC:1};
+let unit='USDT';
+const format=n=>live?n.toFixed(4):(unit==='USDT'?money:coin).format(n);
+const pct=n=>(n>0?'+':'')+(n*100).toFixed(2)+'%';
+const strategies=[...$('#strategies').children];
+let live=false,strategy=strategies[0],days=Infinity;
+let points,positions,peakIndex,last,selected=-1;
+
+function historical(){
+  const principal=amounts[unit];
+  const {start,until,nav}=historyNAV[strategy.value][$('#year').value];
+  const origin=start+' 00:00', first=time(origin);
+  return [[origin,principal],...nav.map((v,i)=>{
+    const close=new Date(first+(i+1)*day).toISOString().slice(0,16).replace('T',' ');
+    return [i===nav.length-1?until:close,principal*v];
+  })];
 }
-$('#amount').oninput=estimate;
-$('#nav').onclick=()=>{drawdown=false;range(daysShown)};
-$('#dd').onclick=()=>{drawdown=true;range(daysShown)};
-function range(days){
-  daysShown=days;
-  const cut=time(last)-days*86400000;
-  const data=series.filter(([stamp])=>time(stamp)>=cut);
-  const [first,base]=data[0];
-  rate=price/base-1;
-  let peak=base;
-  const drops=data.map(([stamp,v])=>{
-    peak=Math.max(peak,v);
-    return [stamp,v/peak-1];
-  });
-  const worst=drops.reduce((a,b)=>Math.min(a,b[1]),0);
-  $('#return').textContent=pct(rate);
-  $('#return').dataset.direction=rate<0?'down':rate>0?'up':'flat';
-  $('#current').textContent=pct(drops.at(-1)[1]);
-  $('#worst').textContent=pct(worst);
-  const minutes=Math.round((time(last)-time(first))/60000);
-  const duration=minutes<1440?Math.floor(minutes/60)+'小时'+minutes%60+'分':
-    Math.floor(minutes/1440)+'天'+Math.floor(minutes%1440/60)+'小时';
-  $('#period').textContent=first+' 起 · 已覆盖 '+duration;
-  estimate();
-  points=drawdown?drops:data;
+
+function sharpe(){
+  // Use one observation per complete daily interval.
+  const closes=new Map();
+  for(const [stamp,value] of points)closes.set(stamp.slice(0,10),[stamp,value]);
+  const rows=[...closes.values()],returns=[];
+  for(let i=1;i<rows.length;i++){
+    if(time(rows[i][0])-time(rows[i-1][0])===day)returns.push(rows[i][1]/rows[i-1][1]-1);
+  }
+  if(returns.length<2)return '—';
+  const mean=returns.reduce((a,b)=>a+b,0)/returns.length;
+  const variance=returns.reduce((a,b)=>a+(b-mean)**2,0)/(returns.length-1);
+  return variance>0?(mean*Math.sqrt(365/variance)).toFixed(2):'—';
+}
+
+function refresh(){
+  const data=live?series:historical();
+  last=data.at(-1)[0];
+  const cut=time(last)-days*day;
+  points=data.filter(([stamp])=>time(stamp)>=cut);
   selected=-1;
-  for(const b of $('#ranges').children)b.setAttribute('aria-pressed',Number(b.value)===days);
-  $('#nav').setAttribute('aria-pressed',!drawdown);
-  $('#dd').setAttribute('aria-pressed',drawdown);
-  peakIndex=points.findIndex(p=>p[1]===(drawdown?worst:peak));
-  $('#start').textContent=format(points[0][1]);
-  $('#extreme').textContent=drawdown?'最大回撤':'区间最高';
+  peakIndex=0;
+  let worst=0;
+  points.forEach(([,v],i)=>{
+    if(v>points[peakIndex][1])peakIndex=i;
+    worst=Math.min(worst,v/points[peakIndex][1]-1);
+  });
+  const [first,base]=points[0],end=points.at(-1)[1],rate=end/base-1;
+  $('#unit').textContent=live?'最新单位净值':'期末权益 · '+unit;
+  $('#latest').textContent=format(end);
+  $('#return').textContent=pct(rate);
+  $('#return').classList.toggle('down',rate<0);
+  $('#worst').textContent=pct(worst);
+  $('#sharpe').textContent=sharpe();
+  $('#start').textContent=format(base);
   $('#peak').textContent=format(points[peakIndex][1]);
-  $('#end').textContent=format(points.at(-1)[1]);
+  $('#end').textContent=format(end);
+  $('#title').textContent=live?'实盘净值':strategy.textContent+(unit==='USDT'?' · 资金走势':' · 币本位权益');
+  $('#period').textContent=first.slice(0,10)+' — '+last+(live?' 北京时间':' UTC');
+  $('#note').textContent=(live?'实盘按小时采样。':'静态回测按日采样，末日包含截至时点估值。')+
+    '收益与回撤按所选区间计算，夏普比率按完整日收益年化。';
+  for(const b of $('#ranges').children)b.setAttribute('aria-pressed',Number(b.value)===days);
   chart();
 }
-for(const [label,days] of [['24小时',1],['7日',7],['30日',30],['全部',Infinity]]){
-  const b=document.createElement('button');
-  b.textContent=label;b.value=days;b.onclick=()=>range(days);
-  $('#ranges').append(b);
+
+function switchView(isLive){
+  live=isLive;
+  days=Infinity;
+  $('#filters').hidden=live;
+  $('#back').setAttribute('aria-pressed',!live);
+  $('#live').setAttribute('aria-pressed',live);
+  $('#ranges').replaceChildren();
+  for(const [label,n] of (live?[['24小时',1],['7日',7],['30日',30]]:[['近30日',30],['近半年',183]]).concat([['全部',Infinity]])){
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.value=n;
+    b.onclick=()=>{days=n;refresh()};
+    $('#ranges').append(b);
+  }
+  refresh();
 }
+function choose(button){
+  strategy=button;
+  unit=({eth:'ETH',btc:'BTC'})[button.value] || 'USDT';
+  $('#currency').textContent=unit;
+  $('#amount').min=unit==='USDT'?'0.01':'0.00000001';
+  $('#amount').value=amounts[unit];
+  for(const b of strategies)b.setAttribute('aria-pressed',b===strategy);
+  const year=$('#year'),previous=year.value;
+  year.replaceChildren(...Object.keys(historyNAV[strategy.value]).map(y=>new Option(y,y)));
+  if(previous in historyNAV[strategy.value])year.value=previous;
+  switchView(false);
+}
+$('#back').onclick=()=>switchView(false);
+$('#live').onclick=()=>switchView(true);
+for(const b of strategies)b.onclick=()=>choose(b);
+$('#filters').onsubmit=e=>{e.preventDefault();switchView(false)};
+$('#year').onchange=()=>switchView(false);
+$('#amount').oninput=e=>{
+  if(e.target.validity.valid){
+    amounts[unit]=e.target.valueAsNumber;
+    refresh();
+  }
+};
+
 function chart(){
   const {ctx:c,w,h}=surface('#chart');
-  const left=55,right=w-10,top=12,bottom=h-34;
+  const left=live?55:Math.min(w/3,Math.max(55,format(points[peakIndex][1]).length*7+6)),right=w-10,top=12,bottom=h-34;
   const values=points.map(p=>p[1]);
   let low=Math.min(...values), high=Math.max(...values);
-  const step=Math.max(.0001,Math.ceil((high-low)/5*1000)/1000);
+  const raw=(high-low)/5 || high*0.01;
+  const scale=10**Math.floor(Math.log10(raw));
+  const step=[1,2,2.5,5,10].find(n=>n*scale>=raw)*scale;
   low=Math.floor(low/step)*step;
   high=Math.max(low+step*2,Math.ceil(high/step)*step);
-  if(drawdown){high=0;low=Math.min(low,-step*2)}
+
   const first=time(points[0][0]),span=time(last)-first;
   const y=v=>top+(high-v)/(high-low)*(bottom-top);
   positions=points.map(([stamp,v])=>[span?left+(right-left)*(time(stamp)-first)/span:right,y(v)]);
-  c.font='12px Arial';c.fillStyle='#7888a1';c.strokeStyle='#e2e8f2';
+  c.font='12px Arial';c.fillStyle='#98abc1';c.strokeStyle='#27374a';
   c.setLineDash([4,4]);
   function line(x,y,x2,y2){
     c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();
   }
   for(let n=0;n<=Math.round((high-low)/step);n++){
     const v=low+n*step;
-    c.fillText(format(v),0,y(v)+4);
+    c.fillText(format(v),0,y(v)+4,left-5);
     line(left,y(v),right,y(v));
   }
   const ticks=Math.min(Math.floor((right-left)/75),7,points.length-1);
@@ -95,24 +145,24 @@ function chart(){
     const idx=Math.round((points.length-1)*i/(ticks||1));
     const s=points[idx][0];
     c.textAlign=i===ticks?'right':i?'center':'left';
-    c.fillText(span<86400000?s.slice(11):s.slice(5,10),positions[idx][0],h-6);
+    c.fillText(span>31536000000?s.slice(0,7):span<=86400000?s.slice(11):s.slice(5,10),positions[idx][0],h-6);
   }
-  if(!drawdown && low<points[0][1] && high>points[0][1]){
-    c.strokeStyle='#9bacbf';
+  if(low<points[0][1] && high>points[0][1]){
+    c.strokeStyle='#44596b';
     line(left,y(points[0][1]),right,y(points[0][1]));
   }
   c.setLineDash([]);
-  const fill=c.createLinearGradient(0,drawdown?bottom:top,0,drawdown?top:bottom);
-  fill.addColorStop(0,'#397cff40');fill.addColorStop(1,'#397cff03');
+  const fill=c.createLinearGradient(0,top,0,bottom);
+  fill.addColorStop(0,'#43e1bd40');fill.addColorStop(1,'#43e1bd03');
   c.beginPath();
   for(const p of positions)c.lineTo(...p);
-  c.lineJoin='round';c.lineWidth=2.7;c.strokeStyle='#2165f7';c.stroke();
-  c.lineTo(right,drawdown?top:bottom);c.lineTo(left,drawdown?top:bottom);c.fillStyle=fill;c.fill();
+  c.lineJoin='round';c.lineWidth=2.7;c.strokeStyle='#48e3be';c.stroke();
+  c.lineTo(right,bottom);c.lineTo(left,bottom);c.fillStyle=fill;c.fill();
   const [x,cy]=positions.at(selected);
   tip.hidden=selected<0;
   if(selected>=0){
     c.setLineDash([4,3]);c.lineWidth=1;c.strokeStyle='#91aff7';line(x,top,x,bottom);
-    tip.innerText=points[selected][0]+'\n'+(drawdown?'回撤  ':'单位净值  ')+format(values[selected]);
+    tip.innerText=points[selected][0]+'\n'+(live?'净值  ':'权益  ')+format(values[selected])+(live?'':' '+unit);
     tip.style.left=Math.max(0,x+155>w?x-148:x+12)+'px';
     tip.style.top=Math.max(0,cy-75)+'px';
   }
@@ -128,9 +178,9 @@ function chart(){
   const [lx,ly]=positions.at(-1);
   if(selected>=0){
     c.beginPath();c.arc(x,cy,5,0,Math.PI*2);
-    c.fillStyle='#163e92';c.fill();c.strokeStyle='white';c.stroke();
+    c.fillStyle='#128970';c.fill();c.strokeStyle='white';c.stroke();
   }
-  for(const [r,color] of [[10,'#2165f724'],[6,'white'],[4,'#2165f7']]){
+  for(const [r,color] of [[10,'#48e3be24'],[6,'white'],[4,'#48e3be']]){
     c.beginPath();c.arc(lx,ly,r,0,Math.PI*2);c.fillStyle=color;c.fill();
   }
 }
@@ -147,5 +197,11 @@ plot.onkeydown=e=>{
   selected=e.key==='Escape'?-1:selected<0?points.length-1:Math.min(points.length-1,Math.max(0,selected+(e.key==='ArrowLeft'?-1:1)));
   chart();
 };
-range(Infinity);
-new ResizeObserver(()=>{chart()}).observe(plot);
+const hasHistory=typeof historyNAV!=='undefined' && historyNAV.a;
+const hasLive=typeof series!=='undefined' && Array.isArray(series) && series.length>0;
+$('#live').disabled=!hasLive;
+$('#back').disabled=!hasHistory;
+if(hasHistory)choose(strategy);
+else if(hasLive)switchView(true);
+else $('#note').textContent='数据暂不可用，请稍后刷新。';
+new ResizeObserver(()=>{if(points)chart()}).observe(plot);
