@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>趋势表现</title>
+<meta name="theme-color" content="#090E17">
+<title>K49 · 趋势表现</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="history.js"></script>
 <script defer src="nav.js"></script>
@@ -12,7 +13,7 @@
 <body>
 <main data-view="unit-nav">
 <header>
-<h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#44e3be"/><path d="M7 23l7-9 5 5 8-10m-7 0h7v7" fill="none" stroke="#081c1a" stroke-width="2.6" stroke-linejoin="round"/></svg>趋势表现</h1>
+<h1><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 3h5v26H3zM10 15 22 3h7L16 16l13 13h-7L10 17z"/><path d="m21 16 6-6v12z" fill="var(--ice)"/></svg><span class="brand">K49</span><span class="interval">4H</span><span class="page-name">趋势表现</span></h1>
 <div class="links">
 <a href="register.html">交易所注册</a>
 <a href="https://btcpony.github.io/trade/" target="_blank" rel="noopener noreferrer">Price Action 辅助交易 ↗</a>
@@ -41,7 +42,7 @@
 <div class="bar"><h2 id="title"></h2><div id="ranges" role="group" aria-label="时间范围"></div></div>
 <p id="period"></p>
 <div id="plot" tabindex="0" role="img" aria-label="走势图，左右方向键查看数据"><canvas id="chart"></canvas><div hidden id="tip"></div></div>
-<footer><div>区间起点<strong id="start"></strong></div><div>区间最高<strong id="peak"></strong></div><div>区间终点<strong id="end"></strong></div></footer>
+<footer><div class="origin">区间起点<strong id="start"></strong></div><div class="high">区间最高<strong id="peak"></strong></div><div class="last">区间终点<strong id="end"></strong></div></footer>
 </section>
 </article>
 </div>
