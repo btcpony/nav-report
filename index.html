@@ -32,17 +32,23 @@
 <button id="run">生成资金曲线</button>
 </form>
 <article>
+<nav id="accounts" aria-label="切换账户" hidden></nav>
 <section class="summary" aria-label="区间表现" aria-live="polite">
 <div><span id="unit"></span><strong id="latest"></strong></div>
 <div>累计收益<strong id="return"></strong></div>
 <div>最大回撤<strong id="worst"></strong></div>
-<div>夏普比率<strong id="sharpe"></strong></div>
+<div><span id="metric">夏普比率</span><strong id="sharpe"></strong></div>
 </section>
 <section class="card">
 <div class="bar"><h2 id="title"></h2><div id="ranges" role="group" aria-label="时间范围"></div></div>
 <p id="period"></p>
 <div id="plot" tabindex="0" role="img" aria-label="走势图，左右方向键查看数据"><canvas id="chart"></canvas><div hidden id="tip"></div></div>
-<footer><div class="origin">区间起点<strong id="start"></strong></div><div class="high">区间最高<strong id="peak"></strong></div><div class="last">区间终点<strong id="end"></strong></div></footer>
+<footer id="backStats"><div class="origin">区间起点<strong id="start"></strong></div><div class="high">区间最高<strong id="peak"></strong></div><div class="last">区间终点<strong id="end"></strong></div></footer>
+<footer id="liveStats" hidden>
+<div class="high">历史最高净值<strong id="allHigh"></strong></div>
+<div>实盘运行<strong id="runtime"></strong></div>
+<div class="last">距上次创新高<strong id="sinceHigh"></strong></div>
+</footer>
 </section>
 </article>
 </div>

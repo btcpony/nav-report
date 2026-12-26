@@ -22,6 +22,52 @@ const strategies=[...$('#strategies').children];
 let live=false,strategy=strategies[0],days=Infinity;
 let points,positions,peakIndex,last,selected=-1;
 
+const accounts=[
+  {id:'01',data:typeof series==='undefined'?[]:series},
+  {id:'02'},{id:'03'},{id:'04'},{id:'05'},{id:'06'}
+];
+let account=accounts[0].data?.length?accounts[0]:null;
+
+function showAccounts(){
+  const ready=accounts.filter(a=>a.data?.length);
+  const nav=$('#accounts');
+  nav.hidden=!live||ready.length<2;
+  nav.replaceChildren();
+  if(ready.length<2)return;
+  for(const a of ready){
+    const button=document.createElement('button');
+    button.textContent='K49-'+a.id;
+    button.setAttribute('aria-pressed',a===account);
+    button.onclick=()=>{
+      account=a;
+      for(const b of nav.children)b.setAttribute('aria-pressed',b===button);
+      refresh();
+    };
+    nav.append(button);
+  }
+}
+
+async function loadAccount(a){
+  const response=await fetch('https://btcpony.github.io/nav-report-'+a.id+'/nav.js',
+    {signal:AbortSignal.timeout(10000)});
+  if(!response.ok)return;
+  const text=(await response.text()).trim();
+  const prefix='const series = ';
+  if(!text.startsWith(prefix)||!text.endsWith(';'))return;
+  const rows=JSON.parse(text.slice(prefix.length,-1));
+  if(!Array.isArray(rows)||!rows.length||!rows.every((row,i)=>
+    Array.isArray(row)&&row.length===2&&typeof row[0]==='string'&&
+    /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(row[0])&&Number.isFinite(Date.parse(row[0].replace(' ','T')+'+08:00'))&&
+    (!i||row[0]>rows[i-1][0])&&Number.isFinite(row[1])&&row[1]>0))return;
+  a.data=rows;
+  if(!account){
+    account=a;
+    $('#live').disabled=false;
+    if(!hasHistory)switchView(true);
+  }
+  showAccounts();
+}
+
 function historical(){
   const principal=amounts[unit];
   const {start,until,nav}=historyNAV[strategy.value][$('#year').value];
@@ -47,7 +93,7 @@ function sharpe(){
 }
 
 function refresh(){
-  const data=live?series:historical();
+  const data=live?account.data:historical();
   last=data.at(-1)[0];
   const cut=time(last)-days*day;
   points=data.filter(([stamp])=>time(stamp)>=cut);
@@ -64,13 +110,27 @@ function refresh(){
   $('#return').textContent=pct(rate);
   $('#return').classList.toggle('down',rate<0);
   $('#worst').textContent=pct(worst);
-  $('#sharpe').textContent=sharpe();
-  $('#start').textContent=format(base);
-  $('#peak').textContent=format(points[peakIndex][1]);
-  $('#end').textContent=format(end);
+  const metric=$('#sharpe');
+  if(live){
+    const [stamp,high]=data.reduce((best,row)=>row[1]>best[1]?row:best);
+    const drawdown=(end-high)/high;
+    metric.textContent=pct(drawdown);
+    metric.classList.toggle('down',drawdown<0);
+    const now=Date.now();
+    const elapsed=start=>Math.max(0,Math.floor((now-time(start))/day))+'天';
+    $('#allHigh').textContent=format(high);
+    $('#runtime').textContent=elapsed(data[0][0]);
+    $('#sinceHigh').textContent=elapsed(stamp);
+  }else{
+    metric.textContent=sharpe();
+    metric.classList.remove('down');
+    $('#start').textContent=format(base);
+    $('#peak').textContent=format(points[peakIndex][1]);
+    $('#end').textContent=format(end);
+  }
   $('#title').textContent=live?'实盘净值':strategy.textContent+(unit==='USDT'?' · 资金走势':' · 币本位权益');
-  $('#period').textContent=first.slice(0,10)+' — '+last+(live?' 北京时间':' UTC');
-  $('#note').textContent=(live?'实盘按小时采样。':'静态回测按日采样，末日包含截至时点估值。')+
+  $('#period').textContent=first.slice(0,10)+' — '+last+(live?'':' UTC');
+  if(!live)$('#note').textContent='静态回测按日采样，末日包含截至时点估值。'+
     '收益与回撤按所选区间计算，夏普比率按完整日收益年化。';
   for(const b of $('#ranges').children)b.setAttribute('aria-pressed',Number(b.value)===days);
   chart();
@@ -80,6 +140,10 @@ function switchView(isLive){
   live=isLive;
   days=Infinity;
   $('#filters').hidden=live;
+  showAccounts();
+  $('#liveStats').hidden=!live;
+  $('#backStats').hidden=$('aside').hidden=live;
+  $('#metric').textContent=live?'当前回撤':'夏普比率';
   $('#back').setAttribute('aria-pressed',!live);
   $('#live').setAttribute('aria-pressed',live);
   $('#ranges').replaceChildren();
@@ -201,10 +265,11 @@ plot.onkeydown=e=>{
   chart();
 };
 const hasHistory=typeof historyNAV!=='undefined' && historyNAV.a;
-const hasLive=typeof series!=='undefined' && Array.isArray(series) && series.length>0;
+const hasLive=Boolean(account);
 $('#live').disabled=!hasLive;
 $('#back').disabled=!hasHistory;
 if(hasHistory)choose(strategy);
 else if(hasLive)switchView(true);
 else $('#note').textContent='数据暂不可用，请稍后刷新。';
 new ResizeObserver(()=>{if(points)chart()}).observe(plot);
+Promise.allSettled(accounts.slice(1).map(loadAccount));

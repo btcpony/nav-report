@@ -40,7 +40,12 @@ select,label span{margin-top:10px;width:100%;height:48px;padding:0 14px;color:va
 label span{color:var(--dim)}
 input{background:none;border:0;min-width:0;flex:1;color:var(--text)}
 #run{width:100%;margin-top:32px;padding:14px}
-form[hidden]+article{grid-column:1/-1}
+form[hidden]+article{grid-column:1/-1;min-width:0}
+#accounts{width:fit-content;max-width:100%;overflow-x:auto;white-space:nowrap;margin-bottom:18px}
+#accounts,#accounts button{border-radius:999px}
+#accounts button{padding:8px 14px}
+#accounts button[aria-pressed=true]{color:#000}
+#accounts[hidden],footer[hidden]{display:none}
 .summary{display:grid;grid-template-columns:1.35fr 1.1fr 1fr .85fr;padding:24px 0;margin-bottom:18px}
 .summary div{padding:0 1.5vw;min-width:0}
 .summary div+div{border-left:1px solid var(--edge)}
@@ -48,7 +53,7 @@ form[hidden]+article{grid-column:1/-1}
 strong{color:var(--text)}
 .summary strong{display:block;margin-top:8px;font-size:clamp(19px,2.05vw,32px);overflow-wrap:anywhere;letter-spacing:-.03em}
 #return{color:var(--green)}
-#return.down,#worst{color:var(--red)}
+#return.down,#worst,#sharpe.down{color:var(--red)}
 #ranges button{padding:7px 11px;font-size:13px}
 p{margin:10px 0 20px}
 #period{display:inline-flex;align-items:center;gap:8px;padding:4px 9px;border:1px solid var(--ice-edge);border-radius:6px;background:var(--ice-bg);color:var(--ice);font-size:12px}
